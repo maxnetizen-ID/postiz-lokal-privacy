@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Widget YT Music</string>
+    <string name="widget_label">YouTube Music</string>
+    <string name="widget_description">Kontrol YouTube Music dari layar utama</string>
+    <string name="w_title_idle">YouTube Music</string>
+    <string name="w_sub_setup">Ketuk untuk menyiapkan widget</string>
+    <string name="w_sub_nothing">Tidak ada lagu diputar</string>
+    <string name="w_prev">Sebelumnya</string>
+    <string name="w_play_pause">Putar/Jeda</string>
+    <string name="w_next">Berikutnya</string>
+</resources>

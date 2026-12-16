@@ -68,22 +68,22 @@ class MusicWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** level 1..VOLUME_STEPS -> volume media (STREAM_MUSIC), tanpa menampilkan panel volume sistem. */
-    private fun setVolumeLevel(ctx: Context, level: Int) {
+    /** posisi 0..VOLUME_CELLS-1 -> volume media (STREAM_MUSIC), tanpa menampilkan panel volume sistem. */
+    private fun setVolumeLevel(ctx: Context, pos: Int) {
         val am = ctx.getSystemService(AudioManager::class.java)
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val vol = Math.round(level.coerceIn(1, VOLUME_STEPS) * max / VOLUME_STEPS.toFloat())
-        if (am.isStreamMute(AudioManager.STREAM_MUSIC)) {
+        val vol = Math.round(pos.coerceIn(0, VOLUME_CELLS - 1) * max / (VOLUME_CELLS - 1).toFloat())
+        if (vol > 0 && am.isStreamMute(AudioManager.STREAM_MUSIC)) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
         }
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, vol.coerceIn(1, max), 0)
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, vol.coerceIn(0, max), 0)
     }
 
     companion object {
         const val ACTION_VOLUME = "com.example.ytmwidget.VOLUME"
         const val ACTION_MUTE = "com.example.ytmwidget.MUTE"
         const val EXTRA_LEVEL = "level"
-        const val VOLUME_STEPS = 8
+        const val VOLUME_CELLS = 8
         private val VOLUME_BARS = intArrayOf(
             R.id.vol_1, R.id.vol_2, R.id.vol_3, R.id.vol_4,
             R.id.vol_5, R.id.vol_6, R.id.vol_7, R.id.vol_8
@@ -160,13 +160,21 @@ class MusicWidgetProvider : AppWidgetProvider() {
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
             val cur = if (muted) 0 else am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            val lit = Math.round(cur * VOLUME_STEPS / max.toFloat())
+            // Garis tipis + bulatan: sel sebelum bulatan = garis putih, sesudahnya = garis pudar
+            val thumb = Math.round(cur * (VOLUME_CELLS - 1) / max.toFloat())
             VOLUME_BARS.forEachIndexed { i, id ->
-                rv.setImageViewResource(id, if (i < lit) R.drawable.seg_on else R.drawable.seg_off)
+                rv.setImageViewResource(
+                    id,
+                    when {
+                        i < thumb -> R.drawable.seg_on
+                        i == thumb -> R.drawable.seg_thumb
+                        else -> R.drawable.seg_off
+                    }
+                )
                 val pi = PendingIntent.getBroadcast(
                     ctx, 10 + i,
                     Intent(ctx, MusicWidgetProvider::class.java)
-                        .setAction(ACTION_VOLUME).putExtra(EXTRA_LEVEL, i + 1),
+                        .setAction(ACTION_VOLUME).putExtra(EXTRA_LEVEL, i),
                     FLAGS
                 )
                 rv.setOnClickPendingIntent(id, pi)

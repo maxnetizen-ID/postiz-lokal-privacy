@@ -9,12 +9,17 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.KeyEvent
 import android.widget.RemoteViews
 import kotlin.math.min
@@ -115,20 +120,25 @@ class MusicWidgetProvider : AppWidgetProvider() {
             val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
                 ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
 
-            when {
-                !title.isNullOrBlank() -> {
-                    rv.setTextViewText(R.id.title, title)
-                    rv.setTextViewText(R.id.artist, artist ?: "")
+            // Satu baris: "Judul – Artis" (judul tebal, artis lebih pudar)
+            val line = SpannableStringBuilder()
+            if (!title.isNullOrBlank()) {
+                line.append(title)
+                line.setSpan(StyleSpan(Typeface.BOLD), 0, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (!artist.isNullOrBlank()) {
+                    val start = line.length
+                    line.append(" – ").append(artist)
+                    line.setSpan(
+                        ForegroundColorSpan(0xB3FFFFFF.toInt()), start, line.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
                 }
-                listenerOn -> {
-                    rv.setTextViewText(R.id.title, ctx.getString(R.string.w_title_idle))
-                    rv.setTextViewText(R.id.artist, ctx.getString(R.string.w_sub_nothing))
-                }
-                else -> {
-                    rv.setTextViewText(R.id.title, ctx.getString(R.string.w_title_idle))
-                    rv.setTextViewText(R.id.artist, ctx.getString(R.string.w_sub_setup))
-                }
+            } else {
+                line.append(ctx.getString(R.string.w_title_idle)).append(" – ").append(
+                    ctx.getString(if (listenerOn) R.string.w_sub_nothing else R.string.w_sub_setup)
+                )
             }
+            rv.setTextViewText(R.id.title, line)
 
             val art = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
@@ -172,7 +182,6 @@ class MusicWidgetProvider : AppWidgetProvider() {
             val openPi = PendingIntent.getActivity(ctx, 0, open, FLAGS)
             rv.setOnClickPendingIntent(R.id.art, openPi)
             rv.setOnClickPendingIntent(R.id.title, openPi)
-            rv.setOnClickPendingIntent(R.id.artist, openPi)
             return rv
         }
 

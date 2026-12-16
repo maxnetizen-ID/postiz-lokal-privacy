@@ -1,6 +1,11 @@
 package com.example.ytmwidget
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.media.session.MediaController
 import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
@@ -24,7 +29,20 @@ class MediaListenerService : NotificationListenerService() {
             MusicWidgetProvider.refresh(this)
         }
 
+    // Perubahan volume (tombol fisik / panel sistem) -> segarkan slider di widget
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            MusicWidgetProvider.refresh(this@MediaListenerService)
+        }
+    }
+
     override fun onListenerConnected() {
+        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(volumeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(volumeReceiver, filter)
+        }
         val msm = getSystemService(MediaSessionManager::class.java)
         try {
             msm.addOnActiveSessionsChangedListener(sessionsListener, component)
@@ -35,6 +53,7 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        try { unregisterReceiver(volumeReceiver) } catch (_: IllegalArgumentException) { }
         getSystemService(MediaSessionManager::class.java)
             .removeOnActiveSessionsChangedListener(sessionsListener)
         track(emptyList())

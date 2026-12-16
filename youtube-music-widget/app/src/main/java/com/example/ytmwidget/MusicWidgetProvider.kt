@@ -13,6 +13,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.view.KeyEvent
 import android.widget.RemoteViews
@@ -29,6 +30,15 @@ class MusicWidgetProvider : AppWidgetProvider() {
         when (val action = intent.action) {
             ACTION_PREV, ACTION_PLAY_PAUSE, ACTION_NEXT -> {
                 handle(context, action)
+                refresh(context)
+            }
+            ACTION_VOLUME -> {
+                setVolumeLevel(context, intent.getIntExtra(EXTRA_LEVEL, 0))
+                refresh(context)
+            }
+            ACTION_MUTE -> {
+                val am = context.getSystemService(AudioManager::class.java)
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
                 refresh(context)
             }
         }
@@ -53,7 +63,27 @@ class MusicWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    /** level 1..VOLUME_STEPS -> volume media (STREAM_MUSIC), tanpa menampilkan panel volume sistem. */
+    private fun setVolumeLevel(ctx: Context, level: Int) {
+        val am = ctx.getSystemService(AudioManager::class.java)
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val vol = Math.round(level.coerceIn(1, VOLUME_STEPS) * max / VOLUME_STEPS.toFloat())
+        if (am.isStreamMute(AudioManager.STREAM_MUSIC)) {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+        }
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, vol.coerceIn(1, max), 0)
+    }
+
     companion object {
+        const val ACTION_VOLUME = "com.example.ytmwidget.VOLUME"
+        const val ACTION_MUTE = "com.example.ytmwidget.MUTE"
+        const val EXTRA_LEVEL = "level"
+        const val VOLUME_STEPS = 8
+        private val VOLUME_BARS = intArrayOf(
+            R.id.vol_1, R.id.vol_2, R.id.vol_3, R.id.vol_4,
+            R.id.vol_5, R.id.vol_6, R.id.vol_7, R.id.vol_8
+        )
+
         const val ACTION_PREV = "com.example.ytmwidget.PREV"
         const val ACTION_PLAY_PAUSE = "com.example.ytmwidget.PLAY_PAUSE"
         const val ACTION_NEXT = "com.example.ytmwidget.NEXT"
@@ -114,6 +144,27 @@ class MusicWidgetProvider : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.btn_prev, broadcast(ctx, ACTION_PREV, 1))
             rv.setOnClickPendingIntent(R.id.btn_play, broadcast(ctx, ACTION_PLAY_PAUSE, 2))
             rv.setOnClickPendingIntent(R.id.btn_next, broadcast(ctx, ACTION_NEXT, 3))
+
+            // Slider volume: 8 batang yang bisa diketuk (widget tidak mendukung seret)
+            val am = ctx.getSystemService(AudioManager::class.java)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+            val cur = if (muted) 0 else am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val lit = Math.round(cur * VOLUME_STEPS / max.toFloat())
+            VOLUME_BARS.forEachIndexed { i, id ->
+                rv.setImageViewResource(id, if (i < lit) R.drawable.seg_on else R.drawable.seg_off)
+                val pi = PendingIntent.getBroadcast(
+                    ctx, 10 + i,
+                    Intent(ctx, MusicWidgetProvider::class.java)
+                        .setAction(ACTION_VOLUME).putExtra(EXTRA_LEVEL, i + 1),
+                    FLAGS
+                )
+                rv.setOnClickPendingIntent(id, pi)
+            }
+            rv.setImageViewResource(
+                R.id.vol_icon, if (cur == 0) R.drawable.ic_volume_off else R.drawable.ic_volume
+            )
+            rv.setOnClickPendingIntent(R.id.vol_icon, broadcast(ctx, ACTION_MUTE, 4))
 
             // Ketuk sampul / judul: buka YouTube Music (atau layar pengaturan bila belum disiapkan)
             val open = (if (listenerOn) MusicController.launchIntent(ctx) else null)

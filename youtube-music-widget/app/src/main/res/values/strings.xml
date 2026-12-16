@@ -9,4 +9,6 @@
     <string name="w_prev">Sebelumnya</string>
     <string name="w_play_pause">Putar/Jeda</string>
     <string name="w_next">Berikutnya</string>
+    <string name="w_volume">Volume</string>
+    <string name="w_mute">Bisukan</string>
 </resources>

@@ -1,7 +1,7 @@
 # Widget YouTube Music (Android / Samsung)
 
 Widget layar utama 4×2 untuk **YouTube Music**: sampul album, judul, artis, dan tombol
-⏮ ⏯ ⏭. Ketuk sampul/judul untuk membuka YouTube Music.
+⏮ ⏯ ⏭ dan slider volume media (8 batang, ketuk untuk mengatur; ketuk ikon speaker untuk bisu). Ketuk sampul/judul untuk membuka YouTube Music.
 
 ## Pasang di HP Samsung
 
